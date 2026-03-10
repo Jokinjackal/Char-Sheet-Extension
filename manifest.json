@@ -4,8 +4,8 @@
   "manifest_version": 1,
   "action": {
     "title": "Character Sheet",
-    "icon": "/icon.svg",
-    "popover": "character_sheet_manager.html",
+    "icon": "https://jokinjackal.github.io/char-sheet-extension/icon.svg",
+    "popover": "https://jokinjackal.github.io/char-sheet-extension/character_sheet_manager.html",
     "height": 700,
     "width": 680
   }
