@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Sheet Manager</title>
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --border-color: #3a3a3a;
+            --text-primary: #e0e0e0;
+            --accent-color: #d4af37;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 8px;
+            line-height: 1.5;
+            /* OBR: fill iframe without scroll artifacts */
+            overflow-x: hidden;
+        }
+
+        .settings-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--accent-color);
+            color: var(--bg-secondary);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 1000;
+        }
+
+        .settings-panel {
+            display: none;
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-color);
+            border-radius: 8px;
+            padding: 20px;
+            max-width: 300px;
+            z-index: 999;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .settings-panel.active {
+            display: block;
+        }
+
+        .settings-group {
+            margin-bottom: 15px;
+        }
+
+        .settings-group label {
+            display: block;
+            color: var(--accent-color);
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .settings-group input, .settings-group select {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 6px;
+            border-radius: 4px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.1);
+        }
+
+        h1 {
+            color: var(--accent-color);
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 8px;
+            margin: 25px 0 15px 0;
+            font-size: 1.3em;
+        }
+
+        h3 {
+            color: var(--accent-color);
+            margin: 15px 0 10px 0;
+            font-size: 1.1em;
+        }
+
+        .header-info {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .info-group {
+            background: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .info-group label {
+            display: block;
+            color: var(--accent-color);
+            font-size: 0.85em;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .info-group input, .info-group select, .info-group textarea {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 0.95em;
+            font-family: inherit;
+        }
+
+        .info-group input:focus, .info-group select:focus, .info-group textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .tab {
+            background: var(--bg-tertiary);
+            border: none;
+            padding: 12px 24px;
+            cursor: pointer;
+            color: var(--text-primary);
+            font-size: 1em;
+            border-radius: 4px 4px 0 0;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            background: var(--bg-secondary);
+        }
+
+        .tab.active {
+            background: var(--accent-color);
+            color: var(--bg-secondary);
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .sub-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sub-tab {
+            background: var(--bg-tertiary);
+            border: none;
+            padding: 8px 16px;
+            cursor: pointer;
+            color: var(--text-primary);
+            font-size: 0.9em;
+            border-radius: 4px 4px 0 0;
+            transition: all 0.2s;
+        }
+
+        .sub-tab:hover {
+            background: var(--bg-secondary);
+        }
+
+        .sub-tab.active {
+            background: var(--accent-color);
+            color: var(--bg-secondary);
+            font-weight: bold;
+        }
+
+        .sub-tab-content {
+            display: none;
+        }
+
+        .sub-tab-content.active {
+            display: block;
+        }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            background: var(--bg-tertiary);
+        }
+
+        .stats-table th {
+            background: var(--bg-secondary);
+            color: var(--accent-color);
+            padding: 10px;
+            text-align: left;
+            border: 1px solid var(--border-color);
+            font-size: 0.9em;
+        }
+
+        .stats-table td {
+            padding: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stats-table input[type="number"] {
+            width: 50px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 4px;
+            text-align: center;
+            border-radius: 3px;
+        }
+
+        .die-checkboxes {
+            display: flex;
+            gap: 8px;
+        }
+
+        .die-checkbox {
+            position: relative;
+        }
+
+        .die-checkbox input[type="checkbox"] {
+            opacity: 0;
+            position: absolute;
+        }
+
+        .die-checkbox label {
+            display: inline-block;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+
+        .die-checkbox input[type="checkbox"]:checked + label {
+            background: var(--accent-color);
+            color: var(--bg-secondary);
+            border-color: var(--accent-color);
+        }
+
+        .pin-boxes {
+            display: flex;
+            gap: 5px;
+        }
+
+        .pin-box {
+            width: 18px;
+            height: 18px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.2s;
+        }
+
+        .pin-box.filled {
+            background: var(--accent-color);
+        }
+
+        .skill-row {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .skill-header {
+            display: grid;
+            grid-template-columns: 30px 2fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-tertiary);
+            margin: 15px 0;
+        }
+
+        .data-table th {
+            background: var(--bg-secondary);
+            color: var(--accent-color);
+            padding: 8px;
+            text-align: left;
+            border: 1px solid var(--border-color);
+            font-size: 0.9em;
+        }
+
+        .data-table td {
+            padding: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .data-table input, .data-table textarea {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 4px;
+            border-radius: 3px;
+            font-family: inherit;
+        }
+
+        .data-table textarea {
+            resize: vertical;
+            min-height: 40px;
+        }
+
+        .btn {
+            background: var(--accent-color);
+            color: var(--bg-secondary);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.2s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.2);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 0.85em;
+        }
+
+        .btn-danger {
+            background: #c62828;
+            color: white;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* OBR status indicator */
+        #obr-status {
+            font-size: 0.78em;
+            padding: 4px 10px;
+            border-radius: 12px;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        #obr-status.connected {
+            background: rgba(34,197,94,0.15);
+            color: #4ade80;
+            border: 1px solid #4ade80;
+        }
+        #obr-status.disconnected {
+            background: rgba(239,68,68,0.15);
+            color: #f87171;
+            border: 1px solid #f87171;
+        }
+        #obr-status.saving {
+            background: rgba(212,175,55,0.15);
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .crit-tracker {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-size: 0.85em;
+        }
+
+        .checkbox-small {
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        .total-display {
+            background: var(--bg-tertiary);
+            padding: 10px;
+            border-radius: 4px;
+            border: 2px solid var(--accent-color);
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .dice-roller {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .roll-result {
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-color);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .roll-result h3 {
+            font-size: 2em;
+            color: var(--accent-color);
+            margin: 10px 0;
+        }
+
+        .roll-breakdown {
+            font-size: 0.9em;
+            color: var(--text-primary);
+            margin-top: 10px;
+        }
+
+        .advantage-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .advantage-option {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            padding: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .advantage-option:hover {
+            border-color: var(--accent-color);
+        }
+
+        .advantage-option.selected {
+            background: var(--accent-color);
+            color: var(--bg-secondary);
+            border-color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .armor-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+            background: var(--bg-secondary);
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .general-roller {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 2px solid var(--accent-color);
+        }
+
+        .dice-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        @media print {
+            .settings-toggle, .settings-panel, .btn, .tabs {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="settings-toggle" onclick="toggleSettings()">⚙️ Settings</button>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <h3 style="margin-bottom: 15px;">Appearance Settings</h3>
+        
+        <div class="settings-group">
+            <label>Theme Background</label>
+            <input type="color" id="bgColor" value="#1a1a1a" onchange="updateTheme()">
+        </div>
+        
+        <div class="settings-group">
+            <label>Accent/Highlight Color</label>
+            <input type="color" id="accentColor" value="#d4af37" onchange="updateTheme()">
+        </div>
+        
+        <div class="settings-group">
+            <label>Text Color</label>
+            <input type="color" id="textColor" value="#e0e0e0" onchange="updateTheme()">
+        </div>
+        
+        <div class="settings-group">
+            <label>Font</label>
+            <select id="fontSelect" onchange="updateTheme()">
+                <option value="'Segoe UI', Tahoma, Geneva, Verdana, sans-serif">Segoe UI</option>
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="'Times New Roman', serif">Times New Roman</option>
+                <option value="'Courier New', monospace">Courier New</option>
+                <option value="Georgia, serif">Georgia</option>
+                <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+            </select>
+        </div>
+        
+        <button class="btn btn-small" onclick="resetTheme()">Reset to Default</button>
+    </div>
+
+    <div class="container">
+        <h1>Character Sheet Manager</h1>
+
+        <!-- Header Info -->
+        <div class="header-info">
+            <div class="info-group">
+                <label>Character Name</label>
+                <input type="text" id="charName" placeholder="Enter name">
+            </div>
+            <div class="info-group">
+                <label>Threat</label>
+                <input type="number" id="threat" value="0" readonly>
+            </div>
+            <div class="info-group">
+                <label>Health (Current / Max)</label>
+                <div style="display: flex; gap: 5px; align-items: center;">
+                    <input type="number" id="healthCurrent" value="0" style="width: 60px;">
+                    <span>/</span>
+                    <input type="number" id="healthMax" value="0" style="width: 60px;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('stats')">Stats</button>
+            <button class="tab" onclick="switchTab('skills')">Skills</button>
+            <button class="tab" onclick="switchTab('race')">Race & Spec</button>
+            <button class="tab" onclick="switchTab('equipment')">Equipment</button>
+            <button class="tab" onclick="switchTab('roller')">Dice Roller</button>
+        </div>
+
+        <!-- Stats Tab -->
+        <div id="stats" class="tab-content active">
+            <h2>Stats</h2>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Stat</th>
+                        <th>Mod</th>
+                        <th>Die Progression</th>
+                        <th>Pins (0/5)</th>
+                    </tr>
+                </thead>
+                <tbody id="statsTable">
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Skills Tab -->
+        <div id="skills" class="tab-content">
+            <h2>Skills</h2>
+            <div style="margin-bottom: 15px; background: var(--bg-tertiary); padding: 15px; border-radius: 4px;">
+                <label style="color: var(--accent-color); font-weight: bold; display: block; margin-bottom: 10px;">Racial Skill Configuration:</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label style="color: var(--accent-color); font-size: 0.85em;">Which Skill:</label>
+                        <select id="racialSkillNum" onchange="updateRacialSkill()" style="width: 100%; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px; border-radius: 3px;">
+                            <option value="0">None</option>
+                            <option value="1">Skill 1</option>
+                            <option value="2">Skill 2</option>
+                            <option value="3">Skill 3</option>
+                            <option value="4">Skill 4</option>
+                            <option value="5">Skill 5</option>
+                            <option value="6">Skill 6</option>
+                            <option value="7">Skill 7</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="color: var(--accent-color); font-size: 0.85em;">Tied to Stat:</label>
+                        <select id="racialSkillStat" onchange="updateRacialSkill()" style="width: 100%; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px; border-radius: 3px;">
+                            <option value="">None</option>
+                            <option value="Strength">Strength</option>
+                            <option value="Endurance">Endurance</option>
+                            <option value="Dexterity">Dexterity</option>
+                            <option value="Intellect">Intellect</option>
+                            <option value="Perception">Perception</option>
+                            <option value="Presence">Presence</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div id="skillsContainer">
+            </div>
+        </div>
+
+        <!-- Race & Specialization Tab -->
+        <div id="race" class="tab-content">
+            <div class="sub-tabs">
+                <button class="sub-tab active" onclick="switchSubTab('race-info')">Race Info</button>
+                <button class="sub-tab" onclick="switchSubTab('spec-perks')">Specialization & Perks</button>
+                <button class="sub-tab" onclick="switchSubTab('combat-info')">Combat</button>
+            </div>
+
+            <!-- Race Info Sub-tab -->
+            <div id="race-info" class="sub-tab-content active">
+                <h2>Race</h2>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px;">
+                    <div class="info-group">
+                        <label>Name</label>
+                        <input type="text" id="raceName" placeholder="Race name">
+                    </div>
+                    <div class="info-group">
+                        <label>Health Mod</label>
+                        <input type="number" id="raceHealthMod" value="1">
+                    </div>
+                    <div class="info-group">
+                        <label>Movement</label>
+                        <input type="text" id="raceMovement" placeholder="e.g., 30 ft">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="info-group">
+                        <label>Traits</label>
+                        <textarea id="raceTraits" rows="3" placeholder="Racial traits"></textarea>
+                    </div>
+                    <div class="info-group">
+                        <label>Natural Weapons</label>
+                        <textarea id="raceWeapons" rows="3" placeholder="Natural weapons"></textarea>
+                    </div>
+                    <div class="info-group">
+                        <label>Natural Armor</label>
+                        <input type="text" id="raceArmor" placeholder="e.g., Scales +1">
+                    </div>
+                    <div class="info-group">
+                        <label>Resistances & Weaknesses</label>
+                        <textarea id="raceResWeakness" rows="2" placeholder="Resistances: Fire, Cold&#10;Weaknesses: Lightning"></textarea>
+                    </div>
+                </div>
+
+                <h2 style="margin-top: 30px;">Notes</h2>
+                <textarea id="notes" style="width: 100%; min-height: 150px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 4px; font-family: inherit; resize: vertical;" placeholder="Character notes, backstory, etc."></textarea>
+            </div>
+
+            <!-- Specialization & Perks Sub-tab -->
+            <div id="spec-perks" class="sub-tab-content">
+                <h2>Specialization</h2>
+                <div class="radio-group" style="margin-bottom: 15px;">
+                    <label><input type="radio" name="spec" value="striker"> Striker</label>
+                    <label><input type="radio" name="spec" value="catalyst"> Catalyst</label>
+                    <label><input type="radio" name="spec" value="architect"> Architect</label>
+                </div>
+                
+                <h3>Perks (Unlock at D6, D10, D20 stat thresholds)</h3>
+                <div id="perksContainer">
+                </div>
+            </div>
+
+            <!-- Combat Sub-tab -->
+            <div id="combat-info" class="sub-tab-content">
+                <h2>Combat</h2>
+                <div class="header-info">
+                    <div class="info-group">
+                        <label>Actions per Turn</label>
+                        <input type="number" id="actions" value="2">
+                    </div>
+                    <div class="info-group">
+                        <label>Momentum (Current / Max)</label>
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <input type="number" id="momentumCurrent" value="0" style="width: 60px;">
+                            <span>/</span>
+                            <span style="width: 60px; text-align: center;">10</span>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 20px;">Resources</h3>
+                <textarea id="resources" style="width: 100%; min-height: 100px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 12px; border-radius: 4px; font-family: inherit; resize: vertical;" placeholder="Track spell slots, limited use abilities, consumables, etc."></textarea>
+            </div>
+        </div>
+
+        <!-- Equipment Tab -->
+        <div id="equipment" class="tab-content">
+            <h2>Weapons</h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Damage</th>
+                        <th>Type</th>
+                        <th>Weight</th>
+                        <th>Range</th>
+                        <th style="width: 60px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="weaponsBody">
+                </tbody>
+            </table>
+            <button class="btn btn-small" onclick="addWeapon()">+ Add Weapon</button>
+
+            <h2 style="margin-top: 30px;">Armor</h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Defense Bonus</th>
+                        <th>Stealth Bonus</th>
+                        <th style="width: 60px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="armorBody">
+                </tbody>
+            </table>
+            <button class="btn btn-small" onclick="addArmor()">+ Add Armor</button>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                <div class="total-display">
+                    Total Defense: <span id="totalDefense">0</span>
+                </div>
+                <div class="total-display">
+                    Total Stealth: <span id="totalStealth">0</span>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 30px;">Items & Gear</h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Effect/Notes</th>
+                        <th style="width: 60px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="itemsBody">
+                </tbody>
+            </table>
+            <button class="btn btn-small" onclick="addItem()">+ Add Item</button>
+        </div>
+
+        <!-- Dice Roller Tab -->
+        <div id="roller" class="tab-content">
+            <h2>General Dice Roller</h2>
+            <div class="general-roller">
+                <div class="dice-input-group">
+                    <label style="color: var(--accent-color);">Number of Dice:</label>
+                    <input type="number" id="genNumDice" value="1" min="1" max="20" style="width: 60px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 4px;">
+                    
+                    <label style="color: var(--accent-color);">Die Type:</label>
+                    <select id="genDieType" style="background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 4px;">
+                        <option value="4">D4</option>
+                        <option value="6" selected>D6</option>
+                        <option value="8">D8</option>
+                        <option value="10">D10</option>
+                        <option value="12">D12</option>
+                        <option value="20">D20</option>
+                    </select>
+                    
+                    <label style="color: var(--accent-color);">Modifier:</label>
+                    <input type="number" id="genModifier" value="0" style="width: 60px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 4px;">
+                </div>
+                <button class="btn" onclick="rollGeneral()" style="width: 100%; margin-top: 10px;">🎲 Roll General Dice</button>
+                <div id="genRollResult" style="display: none; margin-top: 15px; padding: 15px; background: var(--bg-secondary); border-radius: 4px;">
+                    <h3 id="genRollTotal" style="color: var(--accent-color); font-size: 1.5em;"></h3>
+                    <div id="genRollBreakdown" style="font-size: 0.9em; margin-top: 10px;"></div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 30px;">Character Roll</h2>
+            
+            <div class="dice-roller">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                    <div class="info-group">
+                        <label>Select Stat</label>
+                        <select id="rollStat" style="width: 100%;">
+                            <option value="">-- Select Stat --</option>
+                            <option value="Strength">Strength</option>
+                            <option value="Endurance">Endurance</option>
+                            <option value="Dexterity">Dexterity</option>
+                            <option value="Intellect">Intellect</option>
+                            <option value="Perception">Perception</option>
+                            <option value="Presence">Presence</option>
+                        </select>
+                    </div>
+                    <div class="info-group">
+                        <label>Select Skill</label>
+                        <select id="rollSkill" style="width: 100%;">
+                            <option value="">-- Select Skill --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h3>Advantage / Disadvantage</h3>
+                <div class="advantage-toggle">
+                    <div class="advantage-option selected" onclick="setAdvantage('none')" data-advantage="none">
+                        <strong>Normal</strong><br>
+                        <span style="font-size: 0.85em;">Standard roll</span>
+                    </div>
+                    <div class="advantage-option" onclick="setAdvantage('advantage')" data-advantage="advantage">
+                        <strong>Advantage</strong><br>
+                        <span style="font-size: 0.85em;">+ D6</span>
+                    </div>
+                    <div class="advantage-option" onclick="setAdvantage('disadvantage')" data-advantage="disadvantage">
+                        <strong>Disadvantage</strong><br>
+                        <span style="font-size: 0.85em;">- D6</span>
+                    </div>
+                </div>
+
+                <h3>Apply Item Modifiers</h3>
+                <div id="rollModifiers" style="margin: 15px 0;">
+                    <p style="color: var(--text-primary); opacity: 0.7;">Select weapons, armor, or items to apply their modifiers to this roll.</p>
+                </div>
+
+                <div style="margin: 20px 0;">
+                    <label style="color: var(--accent-color); display: block; margin-bottom: 5px;">Manual Modifier (optional)</label>
+                    <input type="number" id="manualMod" value="0" style="width: 100px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px; border-radius: 4px;">
+                </div>
+
+                <button class="btn" onclick="rollDice()" style="width: 100%; font-size: 1.2em; padding: 15px;">🎲 ROLL CHARACTER DICE</button>
+            </div>
+
+            <div id="rollResult" style="display: none;" class="roll-result">
+                <h3 id="rollTotal"></h3>
+                <div id="rollBreakdown" class="roll-breakdown"></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <div id="obr-status" class="disconnected">⬤ Not in OBR Room</div><br>
+            <button class="btn" onclick="saveCharacter()">💾 Save to OBR</button>
+            <button class="btn btn-secondary" onclick="exportJSON()">⬇ Export JSON</button>
+            <button class="btn btn-secondary" onclick="loadCharacter()">⬆ Import JSON</button>
+            <button class="btn btn-secondary" onclick="exportToPDF()">🖨 Print</button>
+            <button class="btn btn-danger btn-small" onclick="newCharacter()">New Character</button>
+        </div>
+    </div>
+
+    <script>
+        const stats = ['Strength', 'Endurance', 'Dexterity', 'Intellect', 'Perception', 'Presence'];
+        const dice = ['D4', 'D6', 'D8', 'D10', 'D12', 'D20'];
+        const skillDice = ['D4', 'D6', 'D8', 'D10', 'D12'];
+        const racialSkillDice = ['D4', 'D6', 'D8', 'D10', 'D12', 'D20'];
+
+        let currentAdvantage = 'none';
+
+        let characterData = {
+            stats: {},
+            skills: Array(7).fill(null).map(() => ({
+                name: '',
+                die: '',
+                pins: 0,
+                description: '',
+                critSuccess: 0,
+                critFail: 0,
+                passive1: '',
+                passive2: ''
+            })),
+            weapons: [],
+            armor: [],
+            items: [],
+            perks: Array(3).fill(null).map(() => ({
+                name: '',
+                cost: '',
+                effect: ''
+            })),
+            racialSkillNum: 0,
+            racialSkillStat: ''
+        };
+
+        stats.forEach(stat => {
+            characterData.stats[stat] = {
+                mod: 0,
+                die: 'D4',
+                pins: 0
+            };
+        });
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            if (tabName === 'roller') {
+                updateRollSkillList();
+                updateRollModifiers();
+            }
+        }
+
+        function switchSubTab(subTabName) {
+            document.querySelectorAll('.sub-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.sub-tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(subTabName).classList.add('active');
+        }
+
+        function toggleSettings() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('active');
+        }
+
+        function updateTheme() {
+            const bgColor = document.getElementById('bgColor').value;
+            const accentColor = document.getElementById('accentColor').value;
+            const textColor = document.getElementById('textColor').value;
+            const font = document.getElementById('fontSelect').value;
+
+            document.documentElement.style.setProperty('--bg-secondary', bgColor);
+            document.documentElement.style.setProperty('--accent-color', accentColor);
+            document.documentElement.style.setProperty('--text-primary', textColor);
+            document.documentElement.style.setProperty('--font-family', font);
+        }
+
+        function resetTheme() {
+            document.getElementById('bgColor').value = '#1a1a1a';
+            document.getElementById('accentColor').value = '#d4af37';
+            document.getElementById('textColor').value = '#e0e0e0';
+            document.getElementById('fontSelect').value = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+            updateTheme();
+        }
+
+        function setAdvantage(type) {
+            currentAdvantage = type;
+            document.querySelectorAll('.advantage-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            document.querySelector(`[data-advantage="${type}"]`).classList.add('selected');
+        }
+
+        function generateStatsTable() {
+            const tbody = document.getElementById('statsTable');
+            tbody.innerHTML = '';
+
+            stats.forEach(stat => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${stat}</strong></td>
+                    <td><input type="number" value="${characterData.stats[stat].mod}" onchange="updateStatMod('${stat}', this.value)" style="width: 50px;"></td>
+                    <td>
+                        <div class="die-checkboxes">
+                            ${dice.map(die => `
+                                <div class="die-checkbox">
+                                    <input type="checkbox" id="${stat}_${die}" ${characterData.stats[stat].die === die ? 'checked' : ''} onchange="updateStatDie('${stat}', '${die}')">
+                                    <label for="${stat}_${die}">${die}</label>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="pin-boxes">
+                            ${Array(5).fill(0).map((_, i) => `
+                                <div class="pin-box ${i < characterData.stats[stat].pins ? 'filled' : ''}" onclick="togglePin('stat', '${stat}', ${i})"></div>
+                            `).join('')}
+                        </div>
+                        <span style="margin-left: 10px; font-size: 0.85em;">${characterData.stats[stat].pins}/5</span>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            calculateThreat();
+        }
+
+        function generateSkills() {
+            const container = document.getElementById('skillsContainer');
+            container.innerHTML = '';
+
+            characterData.skills.forEach((skill, index) => {
+                const isRacial = (index + 1) == characterData.racialSkillNum;
+                const diceToUse = isRacial ? racialSkillDice : skillDice;
+
+                const skillDiv = document.createElement('div');
+                skillDiv.className = 'skill-row';
+                skillDiv.innerHTML = `
+                    <div class="skill-header">
+                        <strong>${index + 1}.${isRacial ? ' ⭐' : ''}</strong>
+                        <input type="text" placeholder="Skill Name" value="${skill.name}" onchange="updateSkill(${index}, 'name', this.value)">
+                        <div class="die-checkboxes">
+                            ${diceToUse.map(die => `
+                                <div class="die-checkbox">
+                                    <input type="checkbox" id="skill${index}_${die}" ${skill.die === die ? 'checked' : ''} onchange="updateSkillDie(${index}, '${die}', ${isRacial})">
+                                    <label for="skill${index}_${die}">${die}</label>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ${isRacial ? '<div style="font-size: 0.85em; color: var(--accent-color); margin-bottom: 10px;">⭐ Racial Skill - Die matches ' + characterData.racialSkillStat + '</div>' : ''}
+                    <div style="margin: 10px 0;">
+                        <label style="color: var(--accent-color); font-size: 0.85em;">Description:</label>
+                        <textarea placeholder="Skill description" onchange="updateSkill(${index}, 'description', this.value)" style="width: 100%; margin-top: 5px; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 3px; resize: vertical; min-height: 40px; font-family: inherit;">${skill.description}</textarea>
+                    </div>
+                    ${!isRacial ? `
+                    <div style="display: flex; gap: 15px; margin: 10px 0;">
+                        <div class="pin-boxes">
+                            <label style="color: var(--accent-color); font-size: 0.85em; margin-right: 5px;">Pins:</label>
+                            ${Array(5).fill(0).map((_, i) => `
+                                <div class="pin-box ${i < skill.pins ? 'filled' : ''}" onclick="togglePin('skill', ${index}, ${i})"></div>
+                            `).join('')}
+                            <span style="margin-left: 5px; font-size: 0.85em;">${skill.pins}/5</span>
+                        </div>
+                    </div>
+                    ` : ''}
+                    <div class="crit-tracker">
+                        <span>Crit Success:</span>
+                        ${Array(5).fill(0).map((_, i) => `
+                            <input type="checkbox" class="checkbox-small" ${i < skill.critSuccess ? 'checked' : ''} onchange="updateCrit(${index}, 'critSuccess', this.checked, ${i})">
+                        `).join('')}
+                        <span style="margin-left: 15px;">Crit Fail:</span>
+                        ${Array(5).fill(0).map((_, i) => `
+                            <input type="checkbox" class="checkbox-small" ${i < skill.critFail ? 'checked' : ''} onchange="updateCrit(${index}, 'critFail', this.checked, ${i})">
+                        `).join('')}
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                        <div>
+                            <label style="color: var(--accent-color); font-size: 0.85em;">Passive 1:</label>
+                            <textarea placeholder="Passive effect 1" onchange="updateSkill(${index}, 'passive1', this.value)" style="width: 100%; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 3px; resize: vertical; min-height: 40px; font-family: inherit;">${skill.passive1}</textarea>
+                        </div>
+                        <div>
+                            <label style="color: var(--accent-color); font-size: 0.85em;">Passive 2:</label>
+                            <textarea placeholder="Passive effect 2" onchange="updateSkill(${index}, 'passive2', this.value)" style="width: 100%; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 3px; resize: vertical; min-height: 40px; font-family: inherit;">${skill.passive2}</textarea>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(skillDiv);
+            });
+
+            calculateThreat();
+        }
+
+        function addWeapon() {
+            characterData.weapons.push({ name: '', damage: '', type: '', weight: '', range: '' });
+            renderWeapons();
+        }
+
+        function removeWeapon(index) {
+            characterData.weapons.splice(index, 1);
+            renderWeapons();
+        }
+
+        function renderWeapons() {
+            const tbody = document.getElementById('weaponsBody');
+            tbody.innerHTML = '';
+
+            characterData.weapons.forEach((weapon, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><input type="text" value="${weapon.name}" onchange="characterData.weapons[${index}].name = this.value" placeholder="Weapon name"></td>
+                    <td><input type="text" value="${weapon.damage}" onchange="characterData.weapons[${index}].damage = this.value" placeholder="e.g., 3"></td>
+                    <td><input type="text" value="${weapon.type}" onchange="characterData.weapons[${index}].type = this.value" placeholder="e.g., Slash"></td>
+                    <td><input type="text" value="${weapon.weight}" onchange="characterData.weapons[${index}].weight = this.value" placeholder="Heavy/Medium/Light"></td>
+                    <td><input type="text" value="${weapon.range}" onchange="characterData.weapons[${index}].range = this.value" placeholder="e.g., Close"></td>
+                    <td><button class="btn btn-small btn-danger" onclick="removeWeapon(${index})">✕</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function addArmor() {
+            characterData.armor.push({ name: '', defense: '', stealth: '' });
+            renderArmor();
+        }
+
+        function removeArmor(index) {
+            characterData.armor.splice(index, 1);
+            renderArmor();
+        }
+
+        function renderArmor() {
+            const tbody = document.getElementById('armorBody');
+            tbody.innerHTML = '';
+
+            characterData.armor.forEach((armor, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><input type="text" value="${armor.name}" onchange="characterData.armor[${index}].name = this.value; calculateArmorTotals();" placeholder="Armor name"></td>
+                    <td><input type="text" value="${armor.defense}" onchange="characterData.armor[${index}].defense = this.value; calculateArmorTotals();" placeholder="e.g., +2"></td>
+                    <td><input type="text" value="${armor.stealth}" onchange="characterData.armor[${index}].stealth = this.value; calculateArmorTotals();" placeholder="e.g., -1"></td>
+                    <td><button class="btn btn-small btn-danger" onclick="removeArmor(${index})">✕</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            calculateArmorTotals();
+        }
+
+        function calculateArmorTotals() {
+            let totalDef = 0;
+            let totalStealth = 0;
+
+            characterData.armor.forEach(armor => {
+                const def = parseInt(armor.defense) || 0;
+                const stealth = parseInt(armor.stealth) || 0;
+                totalDef += def;
+                totalStealth += stealth;
+            });
+
+            document.getElementById('totalDefense').textContent = totalDef >= 0 ? '+' + totalDef : totalDef;
+            document.getElementById('totalStealth').textContent = totalStealth >= 0 ? '+' + totalStealth : totalStealth;
+        }
+
+        function addItem() {
+            characterData.items.push({ name: '', effect: '' });
+            renderItems();
+        }
+
+        function removeItem(index) {
+            characterData.items.splice(index, 1);
+            renderItems();
+        }
+
+        function renderItems() {
+            const tbody = document.getElementById('itemsBody');
+            tbody.innerHTML = '';
+
+            characterData.items.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><input type="text" value="${item.name}" onchange="characterData.items[${index}].name = this.value" placeholder="Item name"></td>
+                    <td><textarea onchange="characterData.items[${index}].effect = this.value" placeholder="Effect/Notes">${item.effect}</textarea></td>
+                    <td><button class="btn btn-small btn-danger" onclick="removeItem(${index})">✕</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function generatePerks() {
+            const container = document.getElementById('perksContainer');
+            container.innerHTML = '';
+
+            characterData.perks.forEach((perk, index) => {
+                const perkDiv = document.createElement('div');
+                perkDiv.className = 'skill-row';
+                perkDiv.innerHTML = `
+                    <div style="display: grid; grid-template-columns: 30px 2fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px;">
+                        <strong>${index + 1}.</strong>
+                        <input type="text" placeholder="Perk Name" value="${perk.name}" onchange="updatePerk(${index}, 'name', this.value)" style="background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 3px;">
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <input type="number" placeholder="Cost" value="${perk.cost}" onchange="updatePerk(${index}, 'cost', this.value)" style="width: 60px; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 3px;">
+                            <span style="font-size: 0.9em;">Momentum</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="color: var(--accent-color); font-size: 0.85em;">Effect:</label>
+                        <textarea placeholder="Perk effect" onchange="updatePerk(${index}, 'effect', this.value)" style="width: 100%; margin-top: 5px; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px; border-radius: 3px; resize: vertical; min-height: 40px; font-family: inherit;">${perk.effect}</textarea>
+                    </div>
+                `;
+                container.appendChild(perkDiv);
+            });
+        }
+
+        function updateStatMod(stat, value) {
+            characterData.stats[stat].mod = parseInt(value) || 0;
+        }
+
+        function updateStatDie(stat, die) {
+            dice.forEach(d => {
+                document.getElementById(`${stat}_${d}`).checked = false;
+            });
+            document.getElementById(`${stat}_${die}`).checked = true;
+            characterData.stats[stat].die = die;
+            
+            if (characterData.racialSkillStat === stat && characterData.racialSkillNum > 0) {
+                const racialSkillIndex = characterData.racialSkillNum - 1;
+                characterData.skills[racialSkillIndex].die = die;
+                generateSkills();
+            }
+            
+            calculateThreat();
+        }
+
+        function updateSkillDie(index, die, isRacial) {
+            if (isRacial) {
+                alert("Racial skill die is automatically set based on the tied stat.");
+                generateSkills();
+                return;
+            }
+
+            const diceToUse = skillDice;
+            diceToUse.forEach(d => {
+                const checkbox = document.getElementById(`skill${index}_${d}`);
+                if (checkbox) checkbox.checked = false;
+            });
+            document.getElementById(`skill${index}_${die}`).checked = true;
+            characterData.skills[index].die = die;
+            calculateThreat();
+        }
+
+        function updateRacialSkill() {
+            const skillNum = parseInt(document.getElementById('racialSkillNum').value);
+            const stat = document.getElementById('racialSkillStat').value;
+            
+            characterData.racialSkillNum = skillNum;
+            characterData.racialSkillStat = stat;
+
+            if (skillNum > 0 && stat) {
+                const racialSkillIndex = skillNum - 1;
+                characterData.skills[racialSkillIndex].die = characterData.stats[stat].die;
+            }
+
+            generateSkills();
+            calculateThreat();
+        }
+
+        function togglePin(type, identifier, pinIndex) {
+            if (type === 'stat') {
+                const currentPins = characterData.stats[identifier].pins;
+                characterData.stats[identifier].pins = pinIndex + 1 === currentPins ? pinIndex : pinIndex + 1;
+                generateStatsTable();
+            } else if (type === 'skill') {
+                const currentPins = characterData.skills[identifier].pins;
+                characterData.skills[identifier].pins = pinIndex + 1 === currentPins ? pinIndex : pinIndex + 1;
+                generateSkills();
+            }
+        }
+
+        function updateSkill(index, field, value) {
+            characterData.skills[index][field] = value;
+            if (field === 'name') {
+                calculateThreat();
+            }
+        }
+
+        function updateCrit(index, type, checked, boxIndex) {
+            let count = 0;
+            for (let i = 0; i <= boxIndex; i++) {
+                count++;
+            }
+            characterData.skills[index][type] = checked ? count : boxIndex;
+            generateSkills();
+        }
+
+        function updatePerk(index, field, value) {
+            characterData.perks[index][field] = value;
+        }
+
+        function calculateThreat() {
+            let threat = 0;
+            
+            stats.forEach(stat => {
+                const dieIndex = dice.indexOf(characterData.stats[stat].die);
+                threat += dieIndex + 1;
+            });
+
+            characterData.skills.forEach((skill, index) => {
+                const isRacial = (index + 1) === characterData.racialSkillNum;
+                
+                // Racial skills count as long as they have a die (even without a name)
+                // Normal skills need both name and die to count
+                if (isRacial && skill.die) {
+                    const diceArray = racialSkillDice;
+                    const dieIndex = diceArray.indexOf(skill.die);
+                    threat += dieIndex + 1;
+                } else if (!isRacial && skill.name && skill.die) {
+                    const diceArray = skillDice;
+                    const dieIndex = diceArray.indexOf(skill.die);
+                    threat += dieIndex + 1;
+                }
+            });
+
+            document.getElementById('threat').value = threat;
+        }
+
+        function updateRollSkillList() {
+            const select = document.getElementById('rollSkill');
+            select.innerHTML = '<option value="">-- Select Skill --</option>';
+            
+            characterData.skills.forEach((skill, index) => {
+                if (skill.name) {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = skill.name;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        function updateRollModifiers() {
+            const container = document.getElementById('rollModifiers');
+            let html = '';
+
+            if (characterData.weapons.length > 0) {
+                html += '<h4 style="color: var(--accent-color); margin-top: 10px;">Weapons:</h4>';
+                characterData.weapons.forEach((weapon, index) => {
+                    if (weapon.name) {
+                        html += `
+                            <label style="display: block; margin: 5px 0;">
+                                <input type="checkbox" class="roll-modifier" data-type="weapon" data-index="${index}" data-mod="${weapon.damage || 0}">
+                                ${weapon.name} (+${weapon.damage || 0})
+                            </label>
+                        `;
+                    }
+                });
+            }
+
+            if (characterData.armor.length > 0) {
+                html += '<h4 style="color: var(--accent-color); margin-top: 10px;">Armor:</h4>';
+                characterData.armor.forEach((armor, index) => {
+                    if (armor.name) {
+                        html += `
+                            <div class="armor-item">
+                                <input type="checkbox" class="roll-modifier armor-modifier" data-type="armor" data-index="${index}" data-defense="${armor.defense || 0}" data-stealth="${armor.stealth || 0}">
+                                <span style="flex: 1;">${armor.name}</span>
+                                <select class="armor-type-select" data-index="${index}" style="background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 4px; border-radius: 3px;">
+                                    <option value="defense">Defense (+${armor.defense || 0})</option>
+                                    <option value="stealth">Stealth (${armor.stealth || 0})</option>
+                                </select>
+                            </div>
+                        `;
+                    }
+                });
+            }
+
+            const itemsWithEffects = characterData.items.filter(item => item.name && item.effect);
+            if (itemsWithEffects.length > 0) {
+                html += '<h4 style="color: var(--accent-color); margin-top: 10px;">Items:</h4>';
+                itemsWithEffects.forEach((item, index) => {
+                    html += `
+                        <label style="display: block; margin: 5px 0;">
+                            <input type="checkbox" class="roll-modifier" data-type="item" data-index="${index}">
+                            ${item.name} (${item.effect})
+                        </label>
+                    `;
+                });
+            }
+
+            if (html === '') {
+                html = '<p style="color: var(--text-primary); opacity: 0.7;">No equipment available. Add weapons, armor, or items in the Equipment tab.</p>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function rollGeneral() {
+            const numDice = parseInt(document.getElementById('genNumDice').value) || 1;
+            const dieType = parseInt(document.getElementById('genDieType').value);
+            const modifier = parseInt(document.getElementById('genModifier').value) || 0;
+
+            let rolls = [];
+            let total = 0;
+
+            for (let i = 0; i < numDice; i++) {
+                let roll = Math.floor(Math.random() * dieType) + 1;
+                let diceRolls = [roll];
+                
+                // Handle exploding dice
+                while (roll === dieType) {
+                    roll = Math.floor(Math.random() * dieType) + 1;
+                    diceRolls.push(roll);
+                }
+                
+                const diceTotal = diceRolls.reduce((a, b) => a + b, 0);
+                rolls.push({ rolls: diceRolls, total: diceTotal });
+                total += diceTotal;
+            }
+
+            total += modifier;
+
+            document.getElementById('genRollTotal').textContent = `Total: ${total}`;
+            
+            let breakdown = '';
+            rolls.forEach((r, i) => {
+                breakdown += `<strong>D${dieType} #${i + 1}:</strong> ${r.rolls.join(' + ')} = ${r.total}<br>`;
+            });
+            if (modifier !== 0) {
+                breakdown += `<strong>Modifier:</strong> ${modifier >= 0 ? '+' : ''}${modifier}<br>`;
+            }
+            
+            document.getElementById('genRollBreakdown').innerHTML = breakdown;
+            document.getElementById('genRollResult').style.display = 'block';
+        }
+
+        function rollDice() {
+            const statName = document.getElementById('rollStat').value;
+            const skillIndex = document.getElementById('rollSkill').value;
+            const manualMod = parseInt(document.getElementById('manualMod').value) || 0;
+
+            if (!statName) {
+                alert('Please select a stat!');
+                return;
+            }
+
+            const stat = characterData.stats[statName];
+            const statDie = stat.die;
+            const statMod = stat.mod;
+
+            let skillDie = '';
+            let skillName = '';
+            if (skillIndex !== '') {
+                const skill = characterData.skills[parseInt(skillIndex)];
+                skillDie = skill.die;
+                skillName = skill.name;
+            }
+
+            const statDieNum = parseInt(statDie.substring(1));
+            let statRoll = Math.floor(Math.random() * statDieNum) + 1;
+            let statRolls = [statRoll];
+            
+            while (statRoll === statDieNum) {
+                statRoll = Math.floor(Math.random() * statDieNum) + 1;
+                statRolls.push(statRoll);
+            }
+
+            let skillRoll = 0;
+            let skillRolls = [];
+            if (skillDie) {
+                const skillDieNum = parseInt(skillDie.substring(1));
+                skillRoll = Math.floor(Math.random() * skillDieNum) + 1;
+                skillRolls = [skillRoll];
+                
+                while (skillRoll === skillDieNum) {
+                    skillRoll = Math.floor(Math.random() * skillDieNum) + 1;
+                    skillRolls.push(skillRoll);
+                }
+            }
+
+            let advantageRoll = 0;
+            let advantageRolls = [];
+            let advantageText = '';
+            if (currentAdvantage === 'advantage') {
+                advantageRoll = Math.floor(Math.random() * 6) + 1;
+                advantageRolls = [advantageRoll];
+                while (advantageRoll === 6) {
+                    advantageRoll = Math.floor(Math.random() * 6) + 1;
+                    advantageRolls.push(advantageRoll);
+                }
+                advantageText = `<strong>Advantage D6:</strong> ${advantageRolls.join(' + ')} = +${advantageRolls.reduce((a,b) => a+b, 0)}<br>`;
+            } else if (currentAdvantage === 'disadvantage') {
+                advantageRoll = Math.floor(Math.random() * 6) + 1;
+                advantageRolls = [advantageRoll];
+                while (advantageRoll === 6) {
+                    advantageRoll = Math.floor(Math.random() * 6) + 1;
+                    advantageRolls.push(advantageRoll);
+                }
+                advantageText = `<strong>Disadvantage D6:</strong> ${advantageRolls.join(' + ')} = -${advantageRolls.reduce((a,b) => a+b, 0)}<br>`;
+            }
+
+            let equipmentMod = 0;
+            let equipmentList = [];
+            document.querySelectorAll('.roll-modifier:checked').forEach(checkbox => {
+                const type = checkbox.dataset.type;
+                const index = parseInt(checkbox.dataset.index);
+                
+                if (type === 'weapon') {
+                    const mod = parseInt(characterData.weapons[index].damage) || 0;
+                    equipmentMod += mod;
+                    equipmentList.push(`${characterData.weapons[index].name} (+${mod})`);
+                } else if (type === 'armor') {
+                    const armorIndex = parseInt(checkbox.dataset.index);
+                    const armorTypeSelect = document.querySelector(`.armor-type-select[data-index="${armorIndex}"]`);
+                    const armorType = armorTypeSelect ? armorTypeSelect.value : 'defense';
+                    
+                    let mod = 0;
+                    if (armorType === 'defense') {
+                        mod = parseInt(checkbox.dataset.defense) || 0;
+                        equipmentList.push(`${characterData.armor[index].name} (Defense: +${mod})`);
+                    } else {
+                        mod = parseInt(checkbox.dataset.stealth) || 0;
+                        equipmentList.push(`${characterData.armor[index].name} (Stealth: ${mod >= 0 ? '+' : ''}${mod})`);
+                    }
+                    equipmentMod += mod;
+                } else if (type === 'item') {
+                    equipmentList.push(`${characterData.items[index].name}`);
+                }
+            });
+
+            const statTotal = statRolls.reduce((a, b) => a + b, 0);
+            const skillTotal = skillRolls.reduce((a, b) => a + b, 0);
+            const advantageTotal = currentAdvantage === 'advantage' 
+                ? advantageRolls.reduce((a, b) => a + b, 0)
+                : currentAdvantage === 'disadvantage'
+                    ? -advantageRolls.reduce((a, b) => a + b, 0)
+                    : 0;
+            
+            const total = statTotal + skillTotal + advantageTotal + statMod + equipmentMod + manualMod;
+
+            document.getElementById('rollTotal').textContent = `Total: ${total}`;
+            
+            let breakdown = `<strong>${statName} ${statDie}:</strong> ${statRolls.join(' + ')} = ${statTotal}<br>`;
+            if (skillName) {
+                breakdown += `<strong>${skillName} ${skillDie}:</strong> ${skillRolls.join(' + ')} = ${skillTotal}<br>`;
+            }
+            breakdown += advantageText;
+            if (statMod !== 0) {
+                breakdown += `<strong>Stat Modifier:</strong> ${statMod >= 0 ? '+' : ''}${statMod}<br>`;
+            }
+            if (equipmentMod !== 0) {
+                breakdown += `<strong>Equipment:</strong> ${equipmentMod >= 0 ? '+' : ''}${equipmentMod} (${equipmentList.join(', ')})<br>`;
+            }
+            if (manualMod !== 0) {
+                breakdown += `<strong>Manual Modifier:</strong> ${manualMod >= 0 ? '+' : ''}${manualMod}<br>`;
+            }
+
+            document.getElementById('rollBreakdown').innerHTML = breakdown;
+            document.getElementById('rollResult').style.display = 'block';
+        }
+
+        function buildCharacterObject() {
+            return {
+                name: document.getElementById('charName').value,
+                threat: document.getElementById('threat').value,
+                healthCurrent: document.getElementById('healthCurrent').value,
+                healthMax: document.getElementById('healthMax').value,
+                race: {
+                    name: document.getElementById('raceName').value,
+                    healthMod: document.getElementById('raceHealthMod').value,
+                    movement: document.getElementById('raceMovement').value,
+                    traits: document.getElementById('raceTraits').value,
+                    weapons: document.getElementById('raceWeapons').value,
+                    armor: document.getElementById('raceArmor').value,
+                    resWeakness: document.getElementById('raceResWeakness').value
+                },
+                specialization: document.querySelector('input[name="spec"]:checked')?.value || '',
+                racialSkillNum: characterData.racialSkillNum,
+                racialSkillStat: characterData.racialSkillStat,
+                actions: document.getElementById('actions').value,
+                momentum: document.getElementById('momentumCurrent').value,
+                resources: document.getElementById('resources').value,
+                notes: document.getElementById('notes').value,
+                stats: characterData.stats,
+                skills: characterData.skills,
+                weapons: characterData.weapons,
+                armor: characterData.armor,
+                items: characterData.items,
+                perks: characterData.perks,
+                theme: {
+                    bgColor: document.getElementById('bgColor').value,
+                    accentColor: document.getElementById('accentColor').value,
+                    textColor: document.getElementById('textColor').value,
+                    font: document.getElementById('fontSelect').value
+                }
+            };
+        }
+
+        function applyCharacterObject(character) {
+            document.getElementById('charName').value = character.name || '';
+            document.getElementById('threat').value = character.threat || 0;
+            document.getElementById('healthCurrent').value = character.healthCurrent || 0;
+            document.getElementById('healthMax').value = character.healthMax || 0;
+
+            if (character.race) {
+                document.getElementById('raceName').value = character.race.name || '';
+                document.getElementById('raceHealthMod').value = character.race.healthMod || 1;
+                document.getElementById('raceMovement').value = character.race.movement || '';
+                document.getElementById('raceTraits').value = character.race.traits || '';
+                document.getElementById('raceWeapons').value = character.race.weapons || '';
+                document.getElementById('raceArmor').value = character.race.armor || '';
+                document.getElementById('raceResWeakness').value = character.race.resWeakness || '';
+            }
+
+            if (character.specialization) {
+                const radio = document.querySelector(`input[name="spec"][value="${character.specialization}"]`);
+                if (radio) radio.checked = true;
+            }
+
+            characterData.racialSkillNum = character.racialSkillNum || 0;
+            characterData.racialSkillStat = character.racialSkillStat || '';
+            document.getElementById('racialSkillNum').value = characterData.racialSkillNum;
+            document.getElementById('racialSkillStat').value = characterData.racialSkillStat;
+
+            document.getElementById('actions').value = character.actions || 2;
+            document.getElementById('momentumCurrent').value = character.momentum || 0;
+            document.getElementById('resources').value = character.resources || '';
+            document.getElementById('notes').value = character.notes || '';
+
+            characterData.stats = character.stats || characterData.stats;
+            characterData.skills = character.skills || characterData.skills;
+            characterData.weapons = character.weapons || [];
+            characterData.armor = character.armor || [];
+            characterData.items = character.items || [];
+            characterData.perks = character.perks || characterData.perks;
+
+            if (character.theme) {
+                document.getElementById('bgColor').value = character.theme.bgColor;
+                document.getElementById('accentColor').value = character.theme.accentColor;
+                document.getElementById('textColor').value = character.theme.textColor;
+                document.getElementById('fontSelect').value = character.theme.font;
+                updateTheme();
+            }
+
+            generateStatsTable();
+            generateSkills();
+            renderWeapons();
+            renderArmor();
+            renderItems();
+            generatePerks();
+        }
+
+        // OBR integration: set by the OBR module script below
+        let obrSaveCallback = null;
+
+        function saveCharacter() {
+            const character = buildCharacterObject();
+
+            if (obrSaveCallback) {
+                // Save to OBR player metadata
+                const statusEl = document.getElementById('obr-status');
+                statusEl.textContent = '⬤ Saving…';
+                statusEl.className = 'saving';
+                obrSaveCallback(character).then(() => {
+                    statusEl.textContent = '⬤ Saved to OBR ✓';
+                    statusEl.className = 'connected';
+                    setTimeout(() => {
+                        statusEl.textContent = '⬤ Connected to OBR';
+                        statusEl.className = 'connected';
+                    }, 2000);
+                }).catch(() => {
+                    statusEl.textContent = '⬤ Save failed';
+                    statusEl.className = 'disconnected';
+                });
+            } else {
+                // Fallback: download JSON
+                exportJSON();
+            }
+        }
+
+        function exportJSON() {
+            const character = buildCharacterObject();
+            const json = JSON.stringify(character, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${character.name || 'character'}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function loadCharacter() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = e => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = event => {
+                    const character = JSON.parse(event.target.result);
+                    applyCharacterObject(character);
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function newCharacter() {
+            if (confirm('Are you sure you want to create a new character? Unsaved changes will be lost.')) {
+                location.reload();
+            }
+        }
+
+        function exportToPDF() {
+            window.print();
+        }
+
+        generateStatsTable();
+        generateSkills();
+        renderWeapons();
+        renderArmor();
+        renderItems();
+        generatePerks();
+    </script>
+
+    <!-- OBR SDK integration -->
+    <script type="module">
+        // OBR SDK loaded from the Owlbear Rodeo CDN
+        import OBR from "https://cdn.owlbear.rodeo/sdk/@owlbear-rodeo/sdk@2.0.0/dist/main.js";
+
+        const OBR_METADATA_KEY = "character-sheet-manager/character";
+        const statusEl = document.getElementById('obr-status');
+
+        OBR.onReady(async () => {
+            // Mark as connected
+            statusEl.textContent = '⬤ Connected to OBR';
+            statusEl.className = 'connected';
+
+            // Wire up save callback so the main script can call it
+            window.obrSaveCallback = async (character) => {
+                await OBR.player.setMetadata({ [OBR_METADATA_KEY]: character });
+            };
+
+            // Auto-load character data from this player's metadata
+            try {
+                const metadata = await OBR.player.getMetadata();
+                const savedCharacter = metadata[OBR_METADATA_KEY];
+                if (savedCharacter) {
+                    applyCharacterObject(savedCharacter);
+                }
+            } catch (err) {
+                console.warn("Character Sheet: could not auto-load from OBR metadata", err);
+            }
+
+            // Also listen for metadata changes (e.g. loaded from another device)
+            OBR.player.onChange(async (player) => {
+                const savedCharacter = player.metadata?.[OBR_METADATA_KEY];
+                if (savedCharacter) {
+                    applyCharacterObject(savedCharacter);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
