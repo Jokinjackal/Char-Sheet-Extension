@@ -5,7 +5,7 @@
   "action": {
     "title": "Character Sheet",
     "icon": "/icon.svg",
-    "popover": "/character_sheet_manager.html",
+    "popover": "character_sheet_manager.html",
     "height": 700,
     "width": 680
   }
